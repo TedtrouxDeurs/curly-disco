@@ -1,0 +1,226 @@
+local tool = script.Parent
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local SizeChange = 1
+local toolmode = 1
+local SBox = nil
+local MovementVisual = nil
+local firstclick = false
+local endpos = nil
+local midpos = nil
+local tweeninfo = nil
+local tweengoal = nil
+local tweenblock = nil
+local tween = nil
+local endCF = nil
+--------------------------------------------------------------------------------------------------------------
+local UIS = game:GetService("UserInputService")
+local runService = game:GetService("RunService")
+local tweenService = game:GetService("TweenService")
+--------------------------------------------------------------------------------------------------------------
+local folder = Instance.new("Folder")
+folder.Name = "PartFolder"
+folder.Parent = workspace
+--------------------------------------------------------------------------------------------------------------
+currentOrientation = Vector3.new(0, 0, 0)
+--------------------------------------------------------------------------------------------------------------
+local DestroyImmune = {
+	"Baseplate",
+	"SpawnLocation"
+}
+local Shapes = {
+	Enum.PartType.Block,
+	Enum.PartType.Cylinder,
+	Enum.PartType.Ball,
+	Enum.PartType.Wedge,
+	Enum.PartType.CornerWedge,
+}
+--------------------------------------------------------------------------------------------------------------
+tool.Equipped:Connect(function()
+	toolmode=1
+	SNR = 1
+	if toolmode == 1 then
+		PartCheck = Instance.new("Part")
+		PartCheck.Parent = tool
+		PartCheck.Anchored = true
+		PartCheck.CanCollide = false
+		PartCheck.Transparency = 0.5
+		PartCheck.Size = Vector3.new(2, 1, 4)
+		PartCheck.Name = "PartCheck"
+	end
+	
+
+	runService.RenderStepped:Connect(function()
+		if toolmode == 1 then
+			PartCheck.Position = Vector3.new(math.floor(0.5 + mouse.Hit.Position.X), math.floor(0.5 + mouse.Hit.Position.Y), math.floor(0.5 + mouse.Hit.Position.Z))
+		elseif toolmode == 2 then
+			if mouse.Target then
+				
+				for _, v in ipairs(DestroyImmune) do
+					if mouse.Target.Name == v then return end
+				end
+				if not SBox then
+					SBox = Instance.new("SelectionBox")
+					SBox.Parent = tool
+					SBox.LineThickness = 0.05
+					SBox.SurfaceTransparency = 1
+					SBox.Name = "SBox"
+					SBox.Color3 = Color3.fromRGB(255, 0, 0)
+				end
+				SBox.Adornee = mouse.Target
+			end
+		end	
+	end)
+end)
+--------------------------------------------------------------------------------------------------------------
+tool.Unequipped:Connect(function()
+	if toolmode == 1 then
+		PartCheck:Destroy()
+	elseif toolmode == 2 then
+		SBox.Adornee = nil
+	end
+end)
+--------------------------------------------------------------------------------------------------------------
+UIS.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.M then
+		toolmode = toolmode+1
+		if toolmode == 4 then
+			toolmode = 1
+		elseif toolmode == 3 then
+			if SBox then
+				SBox.Adornee = nil
+			end
+			if PartCheck then
+				PartCheck:Destroy()
+			end
+		elseif toolmode == 2 then
+			if MTarget then
+				MTarget.Adornee = nil
+			end	
+			if PartCheck then
+				PartCheck:Destroy()
+			end
+		end
+		if toolmode == 1 then
+			PartCheck = Instance.new("Part")
+			PartCheck.Parent = tool
+			PartCheck.Anchored = true
+			PartCheck.CanCollide = false
+			PartCheck.Transparency = 0.5
+			PartCheck.Size = Vector3.new(2, 1, 4)
+			PartCheck.Name = "PartCheck"
+			if SBox then
+				SBox.Adornee = nil
+			end
+			if MTarget then
+				MTarget.Adornee = nil
+			end	
+		end
+	end
+end)
+--------------------------------------------------------------------------------------------------------------
+UIS.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if toolmode ~= 1 then return end
+	if input.KeyCode == Enum.KeyCode.R then
+		PartCheck.Orientation = PartCheck.Orientation + Vector3.new(0, 90, 0)
+		currentOrientation = PartCheck.Orientation
+	elseif input.KeyCode == Enum.KeyCode.T then
+		PartCheck.Orientation = PartCheck.Orientation + Vector3.new(90, 0, 0)
+		currentOrientation = PartCheck.Orientation
+	elseif input.KeyCode == Enum.KeyCode.Y then
+		PartCheck.Orientation = PartCheck.Orientation + Vector3.new(0, 0, 90)
+		currentOrientation = PartCheck.Orientation
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X, PartCheck.Size.Y + SizeChange, PartCheck.Size.Z)
+	elseif input.KeyCode == Enum.KeyCode.X then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X + SizeChange, PartCheck.Size.Y, PartCheck.Size.Z)
+	elseif input.KeyCode == Enum.KeyCode.Z then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X, PartCheck.Size.Y, PartCheck.Size.Z + SizeChange)
+	elseif input.KeyCode == Enum.KeyCode.F then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X, PartCheck.Size.Y - SizeChange, PartCheck.Size.Z)
+	elseif input.KeyCode == Enum.KeyCode.G then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X - SizeChange, PartCheck.Size.Y, PartCheck.Size.Z)
+	elseif input.KeyCode == Enum.KeyCode.H then
+		PartCheck.Size = Vector3.new(PartCheck.Size.X, PartCheck.Size.Y, PartCheck.Size.Z - SizeChange)
+	end
+end)
+--------------------------------------------------------------------------------------------------------------
+UIS.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.E then
+		PartCheck.Shape = Shapes[SNR]
+		SNR = SNR + 1
+		if SNR == #Shapes + 1 then
+			SNR = 1
+		end
+	end
+end)
+--------------------------------------------------------------------------------------------------------------
+tool.Activated:Connect(function()
+	if toolmode == 1 then
+		local part = Instance.new("Part")
+		part.Size = PartCheck.Size
+		part.Position = Vector3.new(math.floor(0.5 + mouse.Hit.Position.X), math.floor(0.5 + mouse.Hit.Position.Y), math.floor(0.5 + mouse.Hit.Position.Z))
+		part.Parent = folder
+		part.Anchored = true
+		part.Shape = PartCheck.Shape
+		part.Orientation = currentOrientation
+		print("Part created at " .. tostring(part.Position))
+		
+	elseif toolmode == 2 then
+		for i, v in ipairs(DestroyImmune) do
+			if mouse.Target.Name == v then return end
+		end
+		mouse.Target:Destroy()
+	elseif toolmode == 3 and firstclick == false then
+		for _, v in ipairs(DestroyImmune) do
+			if mouse.Target.Name == v then return end
+		end
+		firstclick = true
+		local MovePart = mouse.Target
+		local MPPos = MovePart.Position
+		local MPCFrame = MovePart.CFrame
+		local MTarget = Instance.new("SelectionBox")
+		MTarget.Adornee = MovePart
+		MTarget.Parent = MovePart
+		MTarget.Color3 = Color3.new(0, 0, 1)
+		MovementVisual = Instance.new("Part")
+		MovementVisual.Shape = Enum.PartType.Block
+		MovementVisual.Parent = tool
+		MovementVisual.Anchored = true
+		MovementVisual.Name = "MovementVisual"
+		MovementVisual.Transparency = 0.5
+		MovementVisual.Material = Enum.Material.Neon
+		MovementVisual.CanCollide = false
+		local RS = runService.RenderStepped:Connect(function()
+			midpos = (MPPos + mouse.Hit.Position) / 2
+			MovementVisual.Size = Vector3.new(0.5, 0.5, (MPPos - mouse.Hit.Position).Magnitude)
+			MovementVisual.CFrame = CFrame.new(midpos, mouse.Hit.Position)
+		end)
+		tool.Deactivated:Wait()
+
+		firstclick = false
+		RS:Disconnect()
+
+		endpos = mouse.Hit.Position
+
+		tweeninfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad)
+
+		tweengoal = {
+			CFrame = CFrame.new(endpos)
+		}
+
+		tween = tweenService:Create(MovePart, tweeninfo, tweengoal)
+		tween:Play()
+		tween.Completed:Wait()
+		if MovementVisual then
+			MovementVisual:Destroy()
+		end
+		if MTarget then
+			MTarget:Destroy()
+		end
+	end
+end)
+--------------------------------------------------------------------------------------------------------------
